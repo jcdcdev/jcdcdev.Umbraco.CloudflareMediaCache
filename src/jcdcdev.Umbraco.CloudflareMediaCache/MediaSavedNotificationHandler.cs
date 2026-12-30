@@ -21,6 +21,7 @@ public class MediaSavedNotificationHandler(
     ILogger<MediaSavedNotificationHandler> logger)
     : INotificationAsyncHandler<MediaSavedNotification>
 {
+    private const int MaxPrefixesPerRequest = 100;
     private readonly ILogger _logger = logger;
     private readonly CloudflareCacheOptions _options = options.Value;
 
@@ -75,9 +76,26 @@ public class MediaSavedNotificationHandler(
             publishedMedia.Add(media);
         }
 
-        var request = PreparePurgeByPrefixRequest(publishedMedia);
-        _logger.LogInformation("Purging Cloudflare cache {Mode}", _options.Mode);
-        await cloudflareCacheApiClient.SendPurgeRequest(request);
+        var prefixes = GetPurgePrefixes(publishedMedia);
+        if (prefixes.Count == 0)
+        {
+            _logger.LogInformation("No Cloudflare cache prefixes to purge");
+            return;
+        }
+
+        foreach (var batch in prefixes.Chunk(MaxPrefixesPerRequest))
+        {
+            var request = new PurgeCacheRequest
+            {
+                Prefixes = batch.ToList()
+            };
+            _logger.LogInformation("Purging Cloudflare cache {Mode} for {Count} prefixes", _options.Mode, batch.Length);
+            var result = await cloudflareCacheApiClient.SendPurgeRequest(request);
+            if (!result)
+            {
+                _logger.LogError("Failed to purge Cloudflare cache for {Count} prefixes", batch.Length);
+            }
+        }
     }
 
     private async Task PurgeAll()
@@ -94,13 +112,9 @@ public class MediaSavedNotificationHandler(
         }
     }
 
-    private PurgeCacheRequest PreparePurgeByPrefixRequest(List<IPublishedContent> publishedMedia)
+    private List<string> GetPurgePrefixes(List<IPublishedContent> publishedMedia)
     {
-        var request = new PurgeCacheRequest
-        {
-            Prefixes = new List<string>()
-        };
-
+        var prefixes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var media in publishedMedia)
         {
             foreach (var mediaCulture in media.Cultures)
@@ -108,10 +122,10 @@ public class MediaSavedNotificationHandler(
                 var url = media.MediaUrl(publishedUrlProvider, mediaCulture.Key, UrlMode.Absolute);
                 var uri = new UriBuilder(url);
                 uri.Path = string.Join("/", uri.Path.Split("/").SkipLast());
-                request.Prefixes.Add(uri.ToString());
+                prefixes.Add($"{uri.Host}{uri.Path}");
             }
         }
 
-        return request;
+        return prefixes.ToList();
     }
 }
