@@ -46,14 +46,31 @@ public class CloudflareCacheApiClient(HttpClient httpClient, IOptions<Cloudflare
         var url = $"zones/{_options.ZoneId}/purge_cache";
         _logger.LogDebug("Purging Cloudflare cache {Url}", url);
         var response = await httpClient.PostAsJsonAsync(url, request, _jsonSerializerOptions);
-        if (!response.IsSuccessStatusCode)
+
+        var body = await response.Content.ReadAsStringAsync();
+        PurgeCacheResponse? purgeResponse = null;
+        if (!string.IsNullOrWhiteSpace(body))
         {
-            _logger.LogError("Failed to purge Cloudflare cache {StatusCode}", response.StatusCode);
+            try
+            {
+                purgeResponse = JsonSerializer.Deserialize<PurgeCacheResponse>(body, _jsonSerializerOptions);
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogError(ex, "Failed to parse Cloudflare purge response");
+            }
+        }
+
+        if (!response.IsSuccessStatusCode || purgeResponse?.Success != true)
+        {
+            var errors = purgeResponse?.Errors is { Count: > 0 }
+                ? string.Join("; ", purgeResponse.Errors.Select(x => $"{x.Code}: {x.Message}"))
+                : body;
+            _logger.LogError("Failed to purge Cloudflare cache {StatusCode}: {Errors}", response.StatusCode, errors);
             return false;
         }
 
-        var purgeResponse = await response.Content.ReadFromJsonAsync<PurgeCacheResponse>();
         _logger.LogDebug("{Body}", purgeResponse);
-        return purgeResponse?.Success ?? false;
+        return true;
     }
 }

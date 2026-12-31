@@ -8,7 +8,7 @@ public class ZoneResponse
 
     [JsonPropertyName("success")] public bool Success { get; set; }
 
-    [JsonPropertyName("errors")] public List<string> Errors { get; set; } = [];
+    [JsonPropertyName("errors")] public List<CloudflareError> Errors { get; set; } = [];
 
-    [JsonPropertyName("messages")] public List<string> Messages { get; set; } = [];
+    [JsonPropertyName("messages")] public List<CloudflareError> Messages { get; set; } = [];
 }
