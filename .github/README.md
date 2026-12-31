@@ -11,7 +11,7 @@
     - Purge by prefix (Cloudflare Pro & Enterprise)
     - Purge all (All Cloudflare plans)
 - Adds cache headers when serving media
-    - Respects image cropper
+    - Respects image cropper settings
 
 ## Installation
 
@@ -42,13 +42,13 @@ Add the following section to your `appsettings.json`:
 ```
 ### Options
 
-| Option    | Description                              |
-| --------- | ---------------------------------------- |
-| `ZoneId`  | The Cloudflare Zone ID                   |
-| `Key`     | The Cloudflare API Key                   |
-| `Enabled` | Whether to enable functionality          |
-| `Mode`    | The cache mode (All, Prefix)             |
-| `MaxAge`  | The max-age for cache headers  (seconds) |
+| Option     | Description                              |
+| ---------- | ---------------------------------------- |
+| `ZoneId`   | The Cloudflare Zone ID                   |
+| `ApiToken` | The Cloudflare API Token                 |
+| `Enabled`  | Whether to enable functionality          |
+| `Mode`     | The cache mode (All, Prefix)             |
+| `MaxAge`   | The max-age for cache headers (seconds)  |
 
 ## Security
 
