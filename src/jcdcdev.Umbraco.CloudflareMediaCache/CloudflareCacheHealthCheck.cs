@@ -45,7 +45,7 @@ public class CloudflareCacheHealthCheck(IOptions<CloudflareCacheOptions> options
             var description = "Check your ZoneId and Key are correct.";
             if (zoneResponse?.Errors.Any() ?? false)
             {
-                description += $"\n\n{string.Join("\n", zoneResponse?.Errors!)}";
+                description += $"\n\n{string.Join("\n", zoneResponse!.Errors.Select(x => $"{x.Code}: {x.Message}"))}";
             }
 
             statuses.Add(new HealthCheckStatus("Cloudflare API is not available.")
@@ -57,7 +57,7 @@ public class CloudflareCacheHealthCheck(IOptions<CloudflareCacheOptions> options
         }
 
         statuses.Add(GetPermissionStatus(zoneResponse));
-        var planStatus = GetPlanStatus(zoneResponse, _options.Mode);
+        var planStatus = GetPlanStatus(_options.Mode);
         if (planStatus != null)
         {
             statuses.Add(planStatus);
@@ -77,58 +77,26 @@ public class CloudflareCacheHealthCheck(IOptions<CloudflareCacheOptions> options
         };
     }
 
-    private static HealthCheckStatus? GetPlanStatus(ZoneResponse? zoneResponse, PurgeCacheMode mode)
+    private static HealthCheckStatus? GetPlanStatus(PurgeCacheMode mode)
     {
-        if (zoneResponse.IsFreePlan())
-        {
-            return GetFreePlanStatus(mode);
-        }
-
         switch (mode)
         {
             case PurgeCacheMode.All:
                 return
-                    new HealthCheckStatus($"Cache Mode {mode} - Pro or Enterprise Cloudflare Plan")
+                    new HealthCheckStatus($"Cache Mode {mode} - Cloudflare Plan")
                     {
                         Description =
-                            "You are using the Pro or Enterprise Cloudflare plan. This plan supports purging by Prefix (Per media URLs). Enable it in settings",
+                            "All Cloudflare plans support purging by Prefix (per media URL). Enable it in settings to reduce purge scope.",
                         ResultType = StatusResultType.Warning
                     };
             case PurgeCacheMode.Prefix:
                 return
-                    new HealthCheckStatus($"Cache Mode {mode} - Pro or Enterprise Cloudflare Plan")
+                    new HealthCheckStatus($"Cache Mode {mode} - Cloudflare Plan")
                     {
                         Description =
-                            "You are using the Pro or Enterprise Cloudflare plan. This plan supports purging by Prefix (Per media URLs).",
+                            "All Cloudflare plans support purging by Prefix (per media URL).",
                         ResultType = StatusResultType.Success
                     };
-            case PurgeCacheMode.Unknown:
-                break;
-            default:
-                throw new ArgumentOutOfRangeException();
-        }
-
-        return null;
-    }
-
-    private static HealthCheckStatus? GetFreePlanStatus(PurgeCacheMode mode)
-    {
-        switch (mode)
-        {
-            case PurgeCacheMode.All:
-                return new HealthCheckStatus($"Cache Mode {mode} - Free Cloudflare Plan")
-                {
-                    Description =
-                        "You are using the free Cloudflare plan. This plan does not support purging by URL. You can still use the Media Cache, but you will need to purge the entire cache when you update media.",
-                    ResultType = StatusResultType.Info
-                };
-            case PurgeCacheMode.Prefix:
-                return new HealthCheckStatus($"Cache Mode {mode} - Free Cloudflare Plan")
-                {
-                    Description =
-                        "You are using the free Cloudflare plan. This plan does not support purging by Prefix (Per media URLs). You can still use the Media Cache, but you will need to purge the entire cache when you update media.",
-                    ResultType = StatusResultType.Error
-                };
             case PurgeCacheMode.Unknown:
                 break;
             default:
@@ -143,9 +111,4 @@ public class CloudflareCacheHealthCheck(IOptions<CloudflareCacheOptions> options
     {
         ResultType = StatusResultType.Info
     };
-}
-
-public static class A
-{
-    public static bool IsFreePlan(this ZoneResponse? response) => response?.Result.Plan.LegacyId == "free";
 }
