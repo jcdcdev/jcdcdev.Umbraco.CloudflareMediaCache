@@ -11,7 +11,7 @@
     - Purge by prefix (Cloudflare Pro & Enterprise)
     - Purge all (All Cloudflare plans)
 - Adds cache headers when serving media
-    - Respects image cropper
+    - Respects image cropper settings
 
 > [!WARNING]
 > Version 13 is no longer supported and is End of Life (EOL).
@@ -23,8 +23,6 @@
 > [!NOTE]
 > This project takes security and support seriously.
 > Please visit the [Security](https://github.com/jcdcdev/jcdcdev.Umbraco.CloudflareMediaCache?tab=security-ov-file) page for more information.
-
-
 
 ## Contributing
 
